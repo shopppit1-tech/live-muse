@@ -8,3 +8,4 @@ APK live YouTube, TikTok, dan Facebook dengan Muse AI.
 - Chat penonton YouTube/Facebook masuk ke Muse, jawaban tampil dan dibacakan suara. TikTok memakai server RTMP dari TikTok LIVE Studio/akun yang berhak; chat TikTok resmi tidak tersedia umum.
 - Tekan lama kartu platform untuk mengisi server RTMP + kunci live. Kunci hanya disimpan di HP.
 - Desain Opsi 1 gelap merah premium.
+- 1.0.1: semua tombol aktif (Beranda, Live, Telepon, Profil, ⚙ Atur tiap platform, kamera, musik, volume), sapaan otomatis menyapa penonton tiap 15–30 detik bila chat sepi (tekan lama Telepon Muse untuk atur 15/20/25/30 detik).

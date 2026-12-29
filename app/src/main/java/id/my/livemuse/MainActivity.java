@@ -5,24 +5,25 @@ import com.pedro.library.multiple.MultiCamera2;import com.pedro.library.multiple
 import org.json.*;
 import java.io.*;import java.net.*;import java.util.*;
 public class MainActivity extends Activity implements ConnectChecker,TextToSpeech.OnInitListener{
- SharedPreferences p;TextToSpeech tts;WebView web;OpenGlView gl;MultiCamera2 cam;LinearLayout chatBox,home,profile;FrameLayout root;TextView status,museStatus;Button liveBtn;boolean streaming=false,front=true;MediaPlayer music;float musicVol=0.35f;Button musicBtn;
+ SharedPreferences p;TextToSpeech tts;WebView web;OpenGlView gl;MultiCamera2 cam;LinearLayout chatBox,home,profile;ScrollView scroll;TextView[] navs=new TextView[4];FrameLayout root;TextView status,museStatus;Button liveBtn;boolean streaming=false,front=true;MediaPlayer music;float musicVol=0.35f;Button musicBtn;
  String[] names={"YouTube","TikTok","Facebook"};String[] defs={"rtmp://a.rtmp.youtube.com/live2/","","rtmps://live-api-s.facebook.com:443/rtmp/"};boolean[] active={true,true,true};TextView[] badges=new TextView[3];HashSet<String> seen=new HashSet<>();Handler h=new Handler(Looper.getMainLooper());
  int dp(int v){return (int)(v*getResources().getDisplayMetrics().density);}
  GradientDrawable bg(int c,int r,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(r));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
  TextView tv(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT_BOLD);return t;}
+ void toast(String m){Toast.makeText(this,m,Toast.LENGTH_SHORT).show();if(status!=null)status.setText(m);}
  LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
  LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
  void add(View parent,View v,int w,int hh){((ViewGroup)parent).addView(v,new LinearLayout.LayoutParams(w,hh));}
  protected void onCreate(Bundle b){super.onCreate(b);p=getSharedPreferences("live_muse",MODE_PRIVATE);tts=new TextToSpeech(this,this);
   requestPermissions(new String[]{Manifest.permission.CAMERA,Manifest.permission.RECORD_AUDIO,Manifest.permission.POST_NOTIFICATIONS},1);
   root=new FrameLayout(this);root.setBackgroundColor(Color.BLACK);setContentView(root);
-  ScrollView sv=new ScrollView(this);home=col();home.setPadding(dp(16),dp(14),dp(16),dp(90));sv.addView(home);root.addView(sv);
+  scroll=new ScrollView(this);ScrollView sv=scroll;home=col();home.setPadding(dp(16),dp(14),dp(16),dp(90));sv.addView(home);root.addView(sv);
   LinearLayout head=row();TextView logo=tv("M",34,Color.rgb(255,45,65),true);add(head,logo,dp(42),-2);
   LinearLayout title=col();title.addView(tv("Live Muse",27,Color.WHITE,true));title.addView(tv("Ngobrol & Live Bareng AI",12,Color.LTGRAY,false));add(head,title,0,-2);((LinearLayout.LayoutParams)title.getLayoutParams()).weight=1;
-  LinearLayout acct=col();acct.setPadding(dp(12),dp(7),dp(12),dp(7));acct.setBackground(bg(Color.rgb(25,5,8),22,Color.rgb(180,0,25)));acct.addView(tv("Muse AI",16,Color.WHITE,true));museStatus=tv(p.getBoolean("muse_logged",false)?"● Sudah Masuk":"● Masuk Muse",12,Color.rgb(80,255,140),false);acct.addView(museStatus);acct.setOnClickListener(v->showMuse());add(head,acct,-2,-2);home.addView(head);
+  LinearLayout acct=col();acct.setPadding(dp(12),dp(7),dp(12),dp(7));acct.setBackground(bg(Color.rgb(25,5,8),22,Color.rgb(180,0,25)));acct.addView(tv("Muse AI",16,Color.WHITE,true));museStatus=tv(p.getBoolean("muse_logged",false)?"● Sudah Masuk":"● Masuk Muse",12,Color.rgb(80,255,140),false);acct.addView(museStatus);acct.setClickable(true);acct.setOnClickListener(v->{toast("Membuka Muse AI…");showMuse();});add(head,acct,-2,-2);home.addView(head);
   FrameLayout preview=new FrameLayout(this);preview.setBackground(bg(Color.rgb(30,0,5),20,Color.rgb(220,0,35)));gl=new OpenGlView(this);preview.addView(gl,new FrameLayout.LayoutParams(-1,-1));
   TextView live=tv("● LIVE",15,Color.WHITE,true);live.setPadding(dp(12),dp(6),dp(12),dp(6));live.setBackground(bg(Color.rgb(235,0,35),10,0));FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-2,-2);lp.setMargins(dp(12),dp(12),0,0);preview.addView(live,lp);
-  TextView flip=tv("⇄",24,Color.WHITE,true);flip.setGravity(Gravity.CENTER);flip.setBackground(bg(Color.argb(150,0,0,0),24,Color.GRAY));FrameLayout.LayoutParams fp=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.RIGHT);fp.setMargins(0,dp(12),dp(12),0);preview.addView(flip,fp);flip.setOnClickListener(v->{front=!front;try{cam.switchCamera();}catch(Exception e){}});
+  TextView flip=tv("⇄",24,Color.WHITE,true);flip.setGravity(Gravity.CENTER);flip.setBackground(bg(Color.argb(150,0,0,0),24,Color.GRAY));FrameLayout.LayoutParams fp=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.RIGHT);fp.setMargins(0,dp(12),dp(12),0);preview.addView(flip,fp);flip.setClickable(true);flip.setOnClickListener(v->{front=!front;try{cam.switchCamera();toast(front?"Kamera depan":"Kamera belakang");}catch(Exception e){front=!front;toast("Ganti kamera gagal: "+e.getMessage());}});
   TextView prevLabel=tv("Pratinjau Kamera\nKamu",14,Color.WHITE,true);prevLabel.setPadding(dp(14),dp(8),dp(14),dp(8));prevLabel.setBackground(bg(Color.argb(170,0,0,0),16,Color.DKGRAY));FrameLayout.LayoutParams pl=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.LEFT);pl.setMargins(dp(12),0,0,dp(12));preview.addView(prevLabel,pl);
   LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,dp(330));pp.setMargins(0,dp(16),0,dp(18));home.addView(preview,pp);
   LinearLayout ph=row();TextView pt=tv("Pilih Platform Live",21,Color.WHITE,true);add(ph,pt,0,-2);((LinearLayout.LayoutParams)pt.getLayoutParams()).weight=1;ph.addView(tv("Aktifkan untuk siaran",12,Color.LTGRAY,false));home.addView(ph);
@@ -30,17 +31,18 @@ public class MainActivity extends Activity implements ConnectChecker,TextToSpeec
   for(int i=0;i<3;i++){final int idx=i;LinearLayout c=col();c.setGravity(Gravity.CENTER);c.setPadding(dp(8),dp(16),dp(8),dp(14));c.setBackground(bg(Color.rgb(28,3,7),18,Color.rgb(230,0,40)));
    TextView ic=tv(icons[i],42,cols[i],true);ic.setGravity(Gravity.CENTER);c.addView(ic);TextView nm=tv(names[i],18,Color.WHITE,true);nm.setGravity(Gravity.CENTER);c.addView(nm);
    badges[i]=tv("✓ Aktif",13,Color.WHITE,true);badges[i].setGravity(Gravity.CENTER);badges[i].setPadding(dp(14),dp(5),dp(14),dp(5));badges[i].setBackground(bg(Color.rgb(150,0,25),14,0));c.addView(badges[i]);
-   c.setOnClickListener(v->{active[idx]=!active[idx];badges[idx].setText(active[idx]?"✓ Aktif":"Nonaktif");});
+   Button atur=new Button(this);atur.setText("⚙ Atur");atur.setTextColor(Color.WHITE);atur.setTextSize(14);atur.setAllCaps(false);atur.setBackground(bg(Color.rgb(45,0,10),14,Color.rgb(255,80,100)));atur.setOnClickListener(v->settings(idx));LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,dp(44));ap.setMargins(0,dp(10),0,0);c.addView(atur,ap);
+   c.setClickable(true);c.setOnClickListener(v->{active[idx]=!active[idx];badges[idx].setText(active[idx]?"✓ Aktif":"Nonaktif");toast(names[idx]+(active[idx]?" aktif":" nonaktif"));});
    c.setOnLongClickListener(v->{settings(idx);return true;});
    LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);cp.setMargins(i==0?0:dp(5),dp(10),i==2?0:dp(5),dp(16));plats.addView(c,cp);}
   home.addView(plats);
   home.addView(tv("● Chat Penonton",20,Color.WHITE,true));
   chatBox=col();home.addView(chatBox);
   addChat("Muse AI","Halo! Chat penonton akan masuk ke sini, lalu aku jawab tulisan dan suara.");
-  Button phone=new Button(this);phone.setText("☎  Telepon Muse\nNgobrol suara langsung dengan AI");phone.setTextColor(Color.WHITE);phone.setTextSize(18);phone.setAllCaps(false);phone.setBackground(bg(Color.rgb(22,3,7),18,Color.rgb(200,0,35)));phone.setOnClickListener(v->callMuse());phone.setOnLongClickListener(v->{String[] opts={"15 detik","30 detik","45 detik","60 detik","90 detik"};int[] vals={15,30,45,60,90};new AlertDialog.Builder(this).setTitle("Omongan otomatis Muse").setItems(opts,(d,w)->{p.edit().putInt("auto_seconds",vals[w]).apply();status.setText("Omongan otomatis tiap "+vals[w]+" detik bila sepi.");}).show();return true;});
+  Button phone=new Button(this);phone.setText("☎  Telepon Muse\nNgobrol suara langsung dengan AI");phone.setTextColor(Color.WHITE);phone.setTextSize(18);phone.setAllCaps(false);phone.setBackground(bg(Color.rgb(22,3,7),18,Color.rgb(200,0,35)));phone.setOnClickListener(v->callMuse());phone.setOnLongClickListener(v->{String[] opts={"15 detik","20 detik","25 detik","30 detik"};int[] vals={15,20,25,30};new AlertDialog.Builder(this).setTitle("Omongan otomatis Muse").setItems(opts,(d,w)->{p.edit().putInt("auto_seconds",vals[w]).apply();toast("Sapaan otomatis tiap "+vals[w]+" detik bila sepi.");}).show();return true;});
   LinearLayout.LayoutParams php=new LinearLayout.LayoutParams(-1,dp(82));php.setMargins(0,dp(16),0,dp(12));home.addView(phone,php);
   LinearLayout musicRow=row();musicBtn=new Button(this);musicBtn.setText("♪ Musik MP3");musicBtn.setTextColor(Color.WHITE);musicBtn.setAllCaps(false);musicBtn.setBackground(bg(Color.rgb(28,3,7),16,Color.rgb(220,0,40)));
-  musicBtn.setOnClickListener(v->{if(music!=null&&music.isPlaying()){music.pause();musicBtn.setText("▶ Musik MP3");}else if(music!=null){music.start();musicBtn.setText("❚❚ Musik MP3");}else{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("audio/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,9);}});
+  musicBtn.setOnClickListener(v->{if(music!=null&&music.isPlaying()){music.pause();musicBtn.setText("▶ Musik MP3");toast("Musik dijeda");}else if(music!=null){music.start();musicBtn.setText("❚❚ Musik MP3");toast("Musik jalan");}else{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("audio/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,9);}});
   musicBtn.setOnLongClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("audio/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,9);return true;});
   add(musicRow,musicBtn,dp(150),dp(58));TextView volLabel=tv(" Volume",13,Color.WHITE,true);musicRow.addView(volLabel);
   SeekBar vol=new SeekBar(this);vol.setMax(100);vol.setProgress(35);vol.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int pr,boolean u){musicVol=pr/100f;if(music!=null)music.setVolume(musicVol,musicVol);}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});
@@ -48,21 +50,24 @@ public class MainActivity extends Activity implements ConnectChecker,TextToSpeec
   LinearLayout.LayoutParams mrp=new LinearLayout.LayoutParams(-1,dp(62));mrp.setMargins(0,0,0,dp(12));home.addView(musicRow,mrp);
   liveBtn=new Button(this);liveBtn.setText("◉  Mulai Live\nMulai siaran sekarang");liveBtn.setTextColor(Color.WHITE);liveBtn.setTextSize(24);liveBtn.setAllCaps(false);liveBtn.setBackground(bg(Color.rgb(235,0,35),20,Color.rgb(255,80,100)));liveBtn.setOnClickListener(v->toggleLive());
   home.addView(liveBtn,new LinearLayout.LayoutParams(-1,dp(92)));
-  status=tv("Tekan lama kartu platform untuk isi server + kunci live. Sesi Muse tersimpan, sekali masuk tetap masuk.",12,Color.LTGRAY,false);status.setPadding(0,dp(12),0,0);home.addView(status);
+  status=tv("Tombol ⚙ Atur untuk isi server + kunci live. Sapaan otomatis penonton tiap 15–30 detik bila sepi. Sesi Muse tersimpan.",12,Color.LTGRAY,false);status.setPadding(0,dp(12),0,0);home.addView(status);
   LinearLayout bottom=row();bottom.setBackgroundColor(Color.rgb(8,0,2));String[] nav={"⌂\nBeranda","◉\nLive","☎\nTelepon","◎\nProfil"};
-  for(int i=0;i<4;i++){final int idx=i;TextView n=tv(nav[i],13,i==0?Color.rgb(255,45,65):Color.LTGRAY,true);n.setGravity(Gravity.CENTER);n.setOnClickListener(v->{if(idx==2)callMuse();else if(idx==3)showMuse();else if(idx==1)toggleLive();});bottom.addView(n,new LinearLayout.LayoutParams(0,dp(72),1));}
+  for(int i=0;i<4;i++){final int idx=i;TextView n=tv(nav[i],13,i==0?Color.rgb(255,45,65):Color.LTGRAY,true);navs[i]=n;n.setGravity(Gravity.CENTER);n.setClickable(true);n.setBackground(bg(Color.TRANSPARENT,0,0));n.setOnClickListener(v->{for(int j=0;j<4;j++)navs[j].setTextColor(j==idx?Color.rgb(255,45,65):Color.LTGRAY);if(idx==0){scroll.smoothScrollTo(0,0);toast("Beranda");}else if(idx==2)callMuse();else if(idx==3)showMuse();else if(idx==1)toggleLive();});bottom.addView(n,new LinearLayout.LayoutParams(0,dp(72),1));}
   FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-1,dp(72),Gravity.BOTTOM);root.addView(bottom,bp);
   setupWeb();setupCamera();pollChats();autoTalk();
  }
  long lastTalk=System.currentTimeMillis();int talkIdx=0;
  void autoTalk(){h.postDelayed(new Runnable(){public void run(){
-  if(streaming&&System.currentTimeMillis()-lastTalk>p.getInt("auto_seconds",20)*1000L){String[] prompts={
-   "Penonton lagi sepi. Ngomong santai membuka obrolan, sapa penonton, ajak komentar, jangan diam.",
-   "Lanjutkan omong-omongan live dengan topik ringan yang menarik, lalu tanya pendapat penonton.",
-   "Ceritakan hal seru singkat untuk penonton live, tetap ramah, ajak mereka chat.",
-   "Sapa penonton yang baru masuk, jelaskan live ini bisa tanya apa saja ke Muse, ajak komentar."};
-   askMuse("Bot Live",prompts[talkIdx++%prompts.length]);lastTalk=System.currentTimeMillis();}
-  h.postDelayed(this,5000);}},5000);}
+  int jeda=Math.max(15,Math.min(30,p.getInt("auto_seconds",20)));
+  if(streaming&&System.currentTimeMillis()-lastTalk>=jeda*1000L){String[] sapa={
+   "Halo penonton! Selamat datang di live Muse. Yang baru masuk, tulis halo di chat ya, nanti langsung aku balas.",
+   "Halo semuanya! Jangan cuma nonton, ayo komentar. Tanya apa saja, Muse siap menjawab dengan suara.",
+   "Selamat datang yang baru bergabung! Absen dulu di chat, dari kota mana saja nih?",
+   "Halo halo! Live masih jalan bareng Muse. Kirim pertanyaan kalian, biar obrolannya makin seru.",
+   "Terima kasih sudah mampir! Klik suka dan tulis komentar ya, aku bacakan dan jawab langsung.",
+   "Halo penonton setia! Mau bahas apa malam ini? Tulis di chat, jangan malu-malu."};
+   String kata=sapa[talkIdx++%sapa.length];addChat("Muse AI",kata);speak(kata);lastTalk=System.currentTimeMillis();}
+  h.postDelayed(this,1000);}},1000);}
  void setupCamera(){ConnectChecker[] checks=new ConnectChecker[3];for(int i=0;i<3;i++){final int idx=i;checks[i]=new ConnectChecker(){
   public void onConnectionStarted(String u){runOnUiThread(()->status.setText(names[idx]+" menyambung…"));}
   public void onConnectionSuccess(){runOnUiThread(()->{status.setText(names[idx]+" LIVE");badges[idx].setText("● LIVE");});}
@@ -77,7 +82,7 @@ public class MainActivity extends Activity implements ConnectChecker,TextToSpeec
  void toggleLive(){if(streaming){try{for(int i=0;i<3;i++)cam.stopStream(MultiType.RTMP,i);}catch(Exception e){}streaming=false;liveBtn.setText("◉  Mulai Live\nMulai siaran sekarang");status.setText("Live berhenti.");return;}
   if(checkSelfPermission(Manifest.permission.CAMERA)!=0||checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=0){requestPermissions(new String[]{Manifest.permission.CAMERA,Manifest.permission.RECORD_AUDIO},1);return;}
   boolean any=false;for(int i=0;i<3;i++)if(active[i]&&!p.getString("url"+i,"").trim().isEmpty())any=true;
-  if(!any){settings(0);status.setText("Isi server + kunci live dulu, tekan lama kartu platform.");return;}
+  if(!any){toast("Isi server + kunci live dulu lewat tombol Atur.");settings(0);return;}
   try{boolean ok=cam.prepareVideo(720,1280,30,2500*1024,0,0)&&cam.prepareAudio(128*1024,44100,true,true,true);
    if(!ok){status.setText("Encoder HP tidak siap.");return;}
    for(int i=0;i<3;i++){String u=p.getString("url"+i,"").trim();if(active[i]&&!u.isEmpty())cam.startStream(MultiType.RTMP,i,u);}
@@ -87,13 +92,13 @@ public class MainActivity extends Activity implements ConnectChecker,TextToSpeec
  void settings(int idx){LinearLayout box=col();box.setPadding(dp(20),dp(10),dp(20),0);
   EditText url=new EditText(this);url.setHint(idx==1?"rtmp://server-tiktok/live/kunci":"Server RTMP + kunci live");url.setText(p.getString("url"+idx,defs[idx]));box.addView(url);
   EditText chat=new EditText(this);chat.setHint(idx==0?"YouTube: liveChatId|APIkey":idx==2?"Facebook: liveVideoId|token":"TikTok: username");chat.setText(p.getString("chat"+idx,""));box.addView(chat);
-  new AlertDialog.Builder(this).setTitle(names[idx]).setMessage("Kunci disimpan hanya di HP ini.").setView(box).setPositiveButton("Simpan",(d,w)->{p.edit().putString("url"+idx,url.getText().toString().trim()).putString("chat"+idx,chat.getText().toString().trim()).apply();status.setText(names[idx]+" tersimpan.");}).setNegativeButton("Batal",null).show();
+  new AlertDialog.Builder(this).setTitle(names[idx]).setMessage("Kunci disimpan hanya di HP ini.").setView(box).setPositiveButton("Simpan",(d,w)->{p.edit().putString("url"+idx,url.getText().toString().trim()).putString("chat"+idx,chat.getText().toString().trim()).apply();toast(names[idx]+" tersimpan, kunci live siap.");}).setNegativeButton("Batal",null).show();
  }
  void setupWeb(){web=new WebView(this);WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setDatabaseEnabled(true);s.setMediaPlaybackRequiresUserGesture(false);
   android.webkit.CookieManager cm=android.webkit.CookieManager.getInstance();cm.setAcceptCookie(true);cm.setAcceptThirdPartyCookies(web,true);
   web.addJavascriptInterface(new Object(){@JavascriptInterface public void answer(String text){if(text!=null&&text.trim().length()>2){runOnUiThread(()->{addChat("Muse AI",text.trim());speak(text.trim());});}}
    @JavascriptInterface public void loggedIn(){p.edit().putBoolean("muse_logged",true).apply();runOnUiThread(()->museStatus.setText("● Sudah Masuk"));}}, "LiveMuse");
-  web.setWebViewClient(new WebViewClient(){public void onPageFinished(WebView v,String u){android.webkit.CookieManager.getInstance().flush();v.evaluateJavascript("LiveMuse.loggedIn();(function(){if(window.__lm)return;window.__lm=1;let last='';setInterval(()=>{let els=[...document.querySelectorAll('[data-testid*=message],.prose,article')];let t=els.length?els[els.length-1].innerText:'';if(t&&t!==last&&t.length>10){last=t;LiveMuse.answer(t);}},2500);})()",null);}});
+  web.setWebViewClient(new WebViewClient(){public void onPageFinished(WebView v,String u){android.webkit.CookieManager.getInstance().flush();v.evaluateJavascript("if(!/sign in|log in|masuk/i.test(document.body.innerText.slice(0,500)))LiveMuse.loggedIn();(function(){if(window.__lm)return;window.__lm=1;let last='';setInterval(()=>{let els=[...document.querySelectorAll('[data-testid*=message],.prose,article')];let t=els.length?els[els.length-1].innerText:'';if(t&&t!==last&&t.length>10){last=t;LiveMuse.answer(t);}},2500);})()",null);}});
   web.setWebChromeClient(new WebChromeClient(){public void onPermissionRequest(PermissionRequest r){r.grant(r.getResources());}});
   web.loadUrl("https://muse.ai/");
  }
@@ -124,6 +129,7 @@ public class MainActivity extends Activity implements ConnectChecker,TextToSpeec
  void pollFacebook(){try{String cfg=p.getString("chat2","");if(!cfg.contains("|"))return;String[] a=cfg.split("\\|",2);
   JSONObject j=new JSONObject(get("https://graph.facebook.com/v21.0/"+a[0]+"/comments?order=reverse_chronological&access_token="+URLEncoder.encode(a[1],"UTF-8")));
   JSONArray items=j.optJSONArray("data");if(items==null)return;for(int i=Math.min(items.length(),10)-1;i>=0;i--){JSONObject it=items.getJSONObject(i);String id=it.optString("id");if(seen.add("fb"+id)){String who=it.optJSONObject("from")!=null?it.getJSONObject("from").optString("name","Penonton"):"Penonton";String msg=it.optString("message","");if(!msg.isEmpty())runOnUiThread(()->askMuse(who+" (Facebook)",msg));}}}catch(Exception e){}}
+ public void onRequestPermissionsResult(int req,String[] perms,int[] res){super.onRequestPermissionsResult(req,perms,res);boolean ok=true;for(int r:res)if(r!=PackageManager.PERMISSION_GRANTED)ok=false;toast(ok?"Izin kamera dan mikrofon aktif.":"Izin belum lengkap, tombol Live akan meminta lagi.");if(ok)h.postDelayed(this::startPreview,400);}
  protected void onResume(){super.onResume();h.postDelayed(this::startPreview,500);}
  protected void onPause(){android.webkit.CookieManager.getInstance().flush();super.onPause();}
  protected void onDestroy(){android.webkit.CookieManager.getInstance().flush();try{if(streaming)for(int i=0;i<3;i++)cam.stopStream(MultiType.RTMP,i);cam.stopPreview();}catch(Exception e){}if(music!=null)music.release();if(tts!=null)tts.shutdown();super.onDestroy();}
