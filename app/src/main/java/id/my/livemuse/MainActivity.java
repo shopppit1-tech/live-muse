@@ -5,7 +5,7 @@ import com.pedro.library.multiple.MultiCamera2;import com.pedro.library.multiple
 import org.json.*;
 import java.io.*;import java.net.*;import java.util.*;
 public class MainActivity extends Activity implements ConnectChecker{
- SharedPreferences p;EdgeVoice voice;Bitmap avatarBmp;WebView web;OpenGlView gl;MultiCamera2 cam;LinearLayout chatBox,home,profile;ScrollView scroll;TextView[] navs=new TextView[4];FrameLayout root;TextView status,museStatus;Button liveBtn;boolean streaming=false,front=true;MediaPlayer music;float musicVol=0.35f;Button musicBtn;
+ SharedPreferences p;EdgeVoice voice;Bitmap avatarBmp;WebView web;OpenGlView gl;MultiCamera2 cam;LinearLayout chatBox,home,profile;ScrollView scroll;TextView[] navs=new TextView[5];TextView viewerStatus,liveBadge,categoryLabel;EditText titleEt,chatInput;Button followBtn;String category="Ngobrol";FrameLayout root;TextView status,museStatus;Button liveBtn;boolean streaming=false,front=true;MediaPlayer music;float musicVol=0.35f;Button musicBtn;
  String[] names={"YouTube","TikTok","Facebook"};String[] defs={"rtmp://a.rtmp.youtube.com/live2/","","rtmps://live-api-s.facebook.com:443/rtmp/"};boolean[] active={true,true,true};TextView[] badges=new TextView[3];HashSet<String> seen=new HashSet<>();Handler h=new Handler(Looper.getMainLooper());
  int dp(int v){return (int)(v*getResources().getDisplayMetrics().density);}
  GradientDrawable bg(int c,int r,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(r));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
@@ -23,13 +23,40 @@ public class MainActivity extends Activity implements ConnectChecker{
   LinearLayout title=col();title.addView(tv("Live Muse",27,Color.WHITE,true));title.addView(tv("Ngobrol & Live Bareng AI",12,Color.LTGRAY,false));add(head,title,0,-2);((LinearLayout.LayoutParams)title.getLayoutParams()).weight=1;
   LinearLayout acct=col();acct.setPadding(dp(12),dp(7),dp(12),dp(7));acct.setBackground(bg(Color.rgb(25,5,8),22,Color.rgb(180,0,25)));acct.addView(tv("Muse AI",16,Color.WHITE,true));museStatus=tv(p.getBoolean("muse_logged",false)?"● Sudah Masuk":"● Masuk Muse",12,Color.rgb(80,255,140),false);acct.addView(museStatus);acct.setClickable(true);acct.setOnClickListener(v->{toast("Membuka Muse AI…");showMuse();});add(head,acct,-2,-2);head.setPadding(dp(16),dp(12),dp(16),0);main.addView(head);
   FrameLayout preview=new FrameLayout(this);preview.setBackground(bg(Color.rgb(30,0,5),20,Color.rgb(220,0,35)));gl=new OpenGlView(this);preview.addView(gl,new FrameLayout.LayoutParams(-1,-1));
-  TextView live=tv("● LIVE",15,Color.WHITE,true);live.setPadding(dp(12),dp(6),dp(12),dp(6));live.setBackground(bg(Color.rgb(235,0,35),10,0));FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-2,-2);lp.setMargins(dp(12),dp(12),0,0);preview.addView(live,lp);
+  liveBadge=tv("● LIVE",15,Color.WHITE,true);TextView live=liveBadge;live.setPadding(dp(12),dp(6),dp(12),dp(6));live.setBackground(bg(Color.rgb(235,0,35),10,0));FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-2,-2);lp.setMargins(dp(12),dp(12),0,0);preview.addView(live,lp);
   TextView flip=tv("⇄",24,Color.WHITE,true);flip.setGravity(Gravity.CENTER);flip.setBackground(bg(Color.argb(150,0,0,0),24,Color.GRAY));FrameLayout.LayoutParams fp=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.RIGHT);fp.setMargins(0,dp(12),dp(12),0);preview.addView(flip,fp);flip.setClickable(true);flip.setOnClickListener(v->{front=!front;try{cam.switchCamera();toast(front?"Kamera depan":"Kamera belakang");}catch(Exception e){front=!front;toast("Ganti kamera gagal: "+e.getMessage());}});
   TextView prevLabel=tv("Pratinjau Kamera\nKamu",14,Color.WHITE,true);prevLabel.setPadding(dp(14),dp(8),dp(14),dp(8));prevLabel.setBackground(bg(Color.argb(170,0,0,0),16,Color.DKGRAY));FrameLayout.LayoutParams pl=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.LEFT);pl.setMargins(dp(12),0,0,dp(12));preview.addView(prevLabel,pl);
   LinearLayout avBox=col();avBox.setGravity(Gravity.CENTER);ImageView av=new ImageView(this);av.setImageBitmap(avatarBmp);av.setScaleType(ImageView.ScaleType.CENTER_CROP);avBox.addView(av,new LinearLayout.LayoutParams(dp(210),dp(210)));TextView avLabel=tv("Muse • Telepon Live",14,Color.WHITE,true);avLabel.setGravity(Gravity.CENTER);avLabel.setPadding(dp(12),dp(5),dp(12),dp(5));avLabel.setBackground(bg(Color.argb(200,120,0,20),12,Color.rgb(255,80,100)));avBox.addView(avLabel);
   FrameLayout.LayoutParams avp=new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER);preview.addView(avBox,avp);
   LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,dp(250));pp.setMargins(dp(16),dp(12),dp(16),dp(6));main.addView(preview,pp);
   main.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
+  // --- Alur seperti Twitch: channel, judul, kategori, ikuti ---
+  category=p.getString("category","Ngobrol");
+  LinearLayout chan=row();ImageView cav=new ImageView(this);cav.setImageBitmap(avatarBmp);cav.setScaleType(ImageView.ScaleType.CENTER_CROP);add(chan,cav,dp(54),dp(54));
+  LinearLayout cinfo=col();cinfo.setPadding(dp(10),0,dp(6),0);
+  titleEt=new EditText(this);titleEt.setText(p.getString("live_title","Live Bareng Muse AI"));titleEt.setTextColor(Color.WHITE);titleEt.setTextSize(19);titleEt.setTypeface(Typeface.DEFAULT_BOLD);titleEt.setBackgroundColor(Color.TRANSPARENT);titleEt.setSingleLine(true);
+  titleEt.setOnFocusChangeListener((v,has)->{if(!has){p.edit().putString("live_title",titleEt.getText().toString().trim()).apply();toast("Judul live tersimpan.");}});
+  cinfo.addView(titleEt);
+  categoryLabel=tv("Muse AI • "+category,13,Color.rgb(255,90,110),true);cinfo.addView(categoryLabel);
+  viewerStatus=tv("○ Belum live • chat penonton masuk Muse",12,Color.LTGRAY,false);cinfo.addView(viewerStatus);
+  add(chan,cinfo,0,-2);((LinearLayout.LayoutParams)cinfo.getLayoutParams()).weight=1;
+  followBtn=new Button(this);boolean fol=p.getBoolean("follow_muse",false);followBtn.setText(fol?"✓ Mengikuti":"＋ Ikuti");followBtn.setTextColor(Color.WHITE);followBtn.setAllCaps(false);followBtn.setBackground(bg(fol?Color.rgb(60,60,65):Color.rgb(145,70,255),14,0));
+  followBtn.setOnClickListener(v->{boolean f=!p.getBoolean("follow_muse",false);p.edit().putBoolean("follow_muse",f).apply();followBtn.setText(f?"✓ Mengikuti":"＋ Ikuti");followBtn.setBackground(bg(f?Color.rgb(60,60,65):Color.rgb(145,70,255),14,0));toast(f?"Mengikuti channel Muse.":"Berhenti mengikuti.");});
+  add(chan,followBtn,dp(118),dp(48));home.addView(chan);
+  home.addView(tv("Kategori",17,Color.WHITE,true));
+  HorizontalScrollView hsv=new HorizontalScrollView(this);hsv.setHorizontalScrollBarEnabled(false);LinearLayout chips=row();
+  String[] cats={"Ngobrol","Musik","Teknologi","Berita","Game","Masak","Olahraga"};
+  for(String cname:cats){Button chip=new Button(this);chip.setText(cname);chip.setAllCaps(false);chip.setTextColor(Color.WHITE);chip.setBackground(bg(cname.equals(category)?Color.rgb(145,70,255):Color.rgb(35,35,40),20,Color.rgb(90,90,100)));
+   chip.setOnClickListener(v->{category=cname;p.edit().putString("category",cname).apply();categoryLabel.setText("Muse AI • "+cname);for(int k=0;k<chips.getChildCount();k++)chips.getChildAt(k).setBackground(bg(((Button)chips.getChildAt(k)).getText().toString().equals(cname)?Color.rgb(145,70,255):Color.rgb(35,35,40),20,Color.rgb(90,90,100)));toast("Kategori: "+cname);});
+   LinearLayout.LayoutParams clp=new LinearLayout.LayoutParams(-2,dp(44));clp.setMargins(0,dp(8),dp(8),dp(8));chips.addView(chip,clp);}
+  hsv.addView(chips);home.addView(hsv);
+  home.addView(tv("🔴 Live Channels",20,Color.WHITE,true));
+  String[] chanIcons={"▶ YouTube","♪ TikTok","f Facebook"};
+  for(int i=0;i<3;i++){final int idx=i;LinearLayout r=row();r.setPadding(dp(12),dp(10),dp(12),dp(10));r.setBackground(bg(Color.rgb(22,22,26),14,Color.rgb(70,70,80)));
+   LinearLayout ci=col();ci.addView(tv(chanIcons[i],17,Color.WHITE,true));ci.addView(tv("Muse AI • "+category+" • ketuk untuk kunci live",12,Color.LTGRAY,false));add(r,ci,0,-2);((LinearLayout.LayoutParams)ci.getLayoutParams()).weight=1;
+   r.addView(tv(hasKey(i)?"🔑 Siap":"Pasang kunci ›",13,Color.rgb(255,90,110),true));
+   r.setClickable(true);r.setOnClickListener(v->settings(idx));
+   LinearLayout.LayoutParams rlp=new LinearLayout.LayoutParams(-1,-2);rlp.setMargins(0,dp(6),0,dp(2));home.addView(r,rlp);}
   LinearLayout ph=row();TextView pt=tv("Pilih Platform Live",21,Color.WHITE,true);add(ph,pt,0,-2);((LinearLayout.LayoutParams)pt.getLayoutParams()).weight=1;ph.addView(tv("Aktifkan untuk siaran",12,Color.LTGRAY,false));home.addView(ph);
   LinearLayout plats=row();String[] icons={"▶","♪","f"};int[] cols={Color.RED,Color.WHITE,Color.rgb(20,110,255)};
   for(int i=0;i<3;i++){final int idx=i;LinearLayout c=col();c.setGravity(Gravity.CENTER);c.setPadding(dp(8),dp(16),dp(8),dp(14));c.setBackground(bg(Color.rgb(28,3,7),18,Color.rgb(230,0,40)));
@@ -43,6 +70,12 @@ public class MainActivity extends Activity implements ConnectChecker{
   home.addView(tv("● Chat Penonton",20,Color.WHITE,true));
   chatBox=col();home.addView(chatBox);
   addChat("Muse AI","Halo! Chat penonton akan masuk ke sini, lalu aku jawab tulisan dan suara.");
+  LinearLayout chatRow=row();chatInput=new EditText(this);chatInput.setHint("Kirim pesan chat…");chatInput.setTextColor(Color.WHITE);chatInput.setHintTextColor(Color.GRAY);chatInput.setBackground(bg(Color.rgb(30,30,35),14,Color.rgb(90,90,100)));chatInput.setPadding(dp(12),dp(8),dp(12),dp(8));
+  add(chatRow,chatInput,0,dp(52));((LinearLayout.LayoutParams)chatInput.getLayoutParams()).weight=1;
+  Button sendChat=new Button(this);sendChat.setText("Kirim");sendChat.setTextColor(Color.WHITE);sendChat.setAllCaps(false);sendChat.setBackground(bg(Color.rgb(145,70,255),14,0));
+  sendChat.setOnClickListener(v->{String m=chatInput.getText().toString().trim();if(m.isEmpty()){toast("Tulis pesan dulu.");return;}chatInput.setText("");askMuse("Mas Irwan",m);});
+  LinearLayout.LayoutParams sclp=new LinearLayout.LayoutParams(dp(86),dp(52));sclp.setMargins(dp(8),0,0,0);chatRow.addView(sendChat,sclp);
+  LinearLayout.LayoutParams crlp=new LinearLayout.LayoutParams(-1,dp(56));crlp.setMargins(0,dp(8),0,dp(4));home.addView(chatRow,crlp);
   Button phone=new Button(this);phone.setText("☎  Telepon Muse Langsung Live\nVideo Muse tampil, suara langsung");phone.setTextColor(Color.WHITE);phone.setTextSize(18);phone.setAllCaps(false);phone.setBackground(bg(Color.rgb(22,3,7),18,Color.rgb(200,0,35)));phone.setOnClickListener(v->callMuse());phone.setOnLongClickListener(v->{String[] opts={"15 detik","20 detik","25 detik","30 detik"};int[] vals={15,20,25,30};new AlertDialog.Builder(this).setTitle("Omongan otomatis Muse").setItems(opts,(d,w)->{p.edit().putInt("auto_seconds",vals[w]).apply();toast("Sapaan otomatis tiap "+vals[w]+" detik bila sepi.");}).show();return true;});
   LinearLayout.LayoutParams php=new LinearLayout.LayoutParams(-1,dp(82));php.setMargins(0,dp(16),0,dp(12));home.addView(phone,php);
   LinearLayout musicRow=row();musicBtn=new Button(this);musicBtn.setText("♪ Musik MP3");musicBtn.setTextColor(Color.WHITE);musicBtn.setAllCaps(false);musicBtn.setBackground(bg(Color.rgb(28,3,7),16,Color.rgb(220,0,40)));
@@ -78,8 +111,8 @@ public class MainActivity extends Activity implements ConnectChecker{
   liveBtn=new Button(this);liveBtn.setText("◉  Mulai Live\nMulai siaran sekarang");liveBtn.setTextColor(Color.WHITE);liveBtn.setTextSize(24);liveBtn.setAllCaps(false);liveBtn.setBackground(bg(Color.rgb(235,0,35),20,Color.rgb(255,80,100)));liveBtn.setOnClickListener(v->toggleLive());
   home.addView(liveBtn,new LinearLayout.LayoutParams(-1,dp(92)));
   status=tv("Tombol 🔑 Pasang Kunci Live untuk isi kunci.  Sapaan otomatis penonton tiap 15–30 detik bila sepi. Sesi Muse tersimpan.",12,Color.LTGRAY,false);status.setPadding(0,dp(12),0,0);home.addView(status);
-  LinearLayout bottom=row();bottom.setBackgroundColor(Color.rgb(8,0,2));String[] nav={"⌂\nBeranda","◉\nLive","☎\nTelepon","◎\nProfil"};
-  for(int i=0;i<4;i++){final int idx=i;TextView n=tv(nav[i],13,i==0?Color.rgb(255,45,65):Color.LTGRAY,true);navs[i]=n;n.setGravity(Gravity.CENTER);n.setClickable(true);n.setBackground(bg(Color.TRANSPARENT,0,0));n.setOnClickListener(v->{for(int j=0;j<4;j++)navs[j].setTextColor(j==idx?Color.rgb(255,45,65):Color.LTGRAY);if(idx==0){scroll.smoothScrollTo(0,0);toast("Beranda");}else if(idx==2)callMuse();else if(idx==3)showMuse();else if(idx==1)toggleLive();});bottom.addView(n,new LinearLayout.LayoutParams(0,dp(72),1));}
+  LinearLayout bottom=row();bottom.setBackgroundColor(Color.rgb(8,0,2));String[] nav={"⌂\nBeranda","🧭\nJelajah","◉\nLive","☎\nTelepon","◎\nProfil"};
+  for(int i=0;i<5;i++){final int idx=i;TextView n=tv(nav[i],12,i==0?Color.rgb(255,45,65):Color.LTGRAY,true);navs[i]=n;n.setGravity(Gravity.CENTER);n.setClickable(true);n.setBackground(idx==2?bg(Color.rgb(235,0,35),16,0):bg(Color.TRANSPARENT,0,0));if(idx==2)n.setTextColor(Color.WHITE);n.setOnClickListener(v->{for(int j=0;j<5;j++)if(j!=2)navs[j].setTextColor(j==idx?Color.rgb(255,45,65):Color.LTGRAY);if(idx==0){scroll.smoothScrollTo(0,0);toast("Beranda");}else if(idx==1){scroll.smoothScrollTo(0,dp(120));toast("Jelajah kategori dan Live Channels");}else if(idx==3)callMuse();else if(idx==4)showMuse();else if(idx==2)toggleLive();});bottom.addView(n,new LinearLayout.LayoutParams(0,dp(72),1));}
   main.addView(bottom,new LinearLayout.LayoutParams(-1,dp(72)));
   setupWeb();setupCamera();pollChats();autoTalk();
   gl.getHolder().addCallback(new SurfaceHolder.Callback(){public void surfaceCreated(SurfaceHolder holder){h.postDelayed(()->startPreview(),200);}public void surfaceChanged(SurfaceHolder holder,int f,int w,int hh){}public void surfaceDestroyed(SurfaceHolder holder){}});
@@ -110,7 +143,7 @@ public class MainActivity extends Activity implements ConnectChecker{
  void applyAvatarFilter(){try{ImageObjectFilterRender f=new ImageObjectFilterRender();f.setImage(avatarBmp);f.setScale(94,53);f.setPosition(com.pedro.encoder.utils.gl.TranslateTo.CENTER);cam.getGlInterface().setFilter(f);}catch(Exception e){}
  }
  void startPreview(){try{if(checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED&&!cam.isOnPreview())cam.startPreview(front?com.pedro.encoder.input.video.CameraHelper.Facing.FRONT:com.pedro.encoder.input.video.CameraHelper.Facing.BACK);}catch(Exception e){status.setText("Kamera: "+e.getMessage());}}
- void toggleLive(){if(streaming){try{for(int i=0;i<3;i++)cam.stopStream(MultiType.RTMP,i);}catch(Exception e){}streaming=false;liveBtn.setText("◉  Mulai Live\nMulai siaran sekarang");status.setText("Live berhenti.");return;}
+ void toggleLive(){if(streaming){try{for(int i=0;i<3;i++)cam.stopStream(MultiType.RTMP,i);}catch(Exception e){}streaming=false;liveBtn.setText("◉  Mulai Live\nMulai siaran sekarang");status.setText("Live berhenti.");if(viewerStatus!=null)viewerStatus.setText("○ Belum live • chat penonton masuk Muse");return;}
   if(checkSelfPermission(Manifest.permission.CAMERA)!=0||checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=0){requestPermissions(new String[]{Manifest.permission.CAMERA,Manifest.permission.RECORD_AUDIO},1);return;}
   boolean any=false;for(int i=0;i<3;i++)if(active[i]&&hasKey(i))any=true;
   if(!any){toast("Pasang kunci live dulu.");chooseKey();return;}
@@ -121,7 +154,7 @@ public class MainActivity extends Activity implements ConnectChecker{
    applyAvatarFilter();
    StringBuilder tujuan=new StringBuilder();int jumlah=0;
    for(int i=0;i<3;i++){String u=p.getString("url"+i,"").trim();if(active[i]&&hasKey(i)){cam.startStream(MultiType.RTMP,i,u);if(jumlah++>0)tujuan.append(" + ");tujuan.append(names[i]);}}
-   streaming=true;liveBtn.setText("■  Berhenti Live\nSiaran sedang berjalan");status.setText("LIVE bersamaan ke "+jumlah+" platform: "+tujuan+". Gambar Muse besar di depan siaran.");addChat("Muse AI","Live dimulai bersamaan ke "+tujuan+". Gambar teleponku tampil besar di depan siaran.");
+   streaming=true;if(viewerStatus!=null)viewerStatus.setText("🔴 LIVE • "+(titleEt!=null?titleEt.getText().toString():"Live Muse")+" • "+category);liveBtn.setText("■  Berhenti Live\nSiaran sedang berjalan");status.setText("LIVE bersamaan ke "+jumlah+" platform: "+tujuan+". Gambar Muse besar di depan siaran.");addChat("Muse AI","Live dimulai bersamaan ke "+tujuan+". Gambar teleponku tampil besar di depan siaran.");
   }catch(Exception e){status.setText("Live gagal: "+e.getMessage());}
  }
  boolean hasKey(int i){String u=p.getString("url"+i,"").trim();return u.length()>defs[i].length()&&!u.endsWith("/");}
@@ -156,7 +189,7 @@ public class MainActivity extends Activity implements ConnectChecker{
   FrameLayout page=new FrameLayout(this);page.setBackgroundColor(Color.BLACK);LinearLayout top=row();Button back=new Button(this);back.setText("‹ Kembali");back.setOnClickListener(v->root.removeView(page));top.addView(back);ImageView hav=new ImageView(this);hav.setImageBitmap(avatarBmp);hav.setScaleType(ImageView.ScaleType.CENTER_CROP);top.addView(hav,new LinearLayout.LayoutParams(dp(40),dp(40)));top.addView(tv("  "+title,17,Color.WHITE,true));
   LinearLayout wrap=col();wrap.addView(top);wrap.addView(web,new LinearLayout.LayoutParams(-1,0,1));page.addView(wrap);root.addView(page,new FrameLayout.LayoutParams(-1,-1));
  }
- void askMuse(String who,String msg){addChat(who,msg);String prompt="Penonton live "+who+" bertanya: "+msg+" Jawab singkat ramah Bahasa Indonesia untuk dibacakan saat live.";
+ void askMuse(String who,String msg){addChat(who,msg);String prompt="Live kategori "+category+", judul "+(titleEt!=null?titleEt.getText().toString():"Live Muse")+". Penonton live "+who+" bertanya: "+msg+" Jawab singkat ramah Bahasa Indonesia untuk dibacakan saat live.";
   String js="(function(){let e=document.querySelector('textarea,[contenteditable=true]');if(!e)return;e.focus();document.execCommand('insertText',false,"+JSONObject.quote(prompt)+");e.dispatchEvent(new InputEvent('input',{bubbles:true}));setTimeout(()=>{let b=[...document.querySelectorAll('button')].find(x=>/send|kirim/i.test(x.getAttribute('aria-label')||x.innerText));if(b)b.click();else e.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));},500);})()";
   web.evaluateJavascript(js,null);
  }

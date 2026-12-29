@@ -15,3 +15,5 @@ APK live YouTube, TikTok, dan Facebook dengan Muse AI.
 - 1.0.3: Telepon Muse langsung live (live jalan + telepon video Muse otomatis, avatar tampil); fitur ala Shoppe Muse: akun tersimpan Muse/YouTube/TikTok/Facebook (tekan lama edit nama/hapus sesi), Chat Massal, ganti tema.
 
 - 1.0.4: gambar avatar telepon Muse besar di tengah depan siaran live Facebook+TikTok+YouTube bersamaan (overlay video terkirim, bukan hanya layar HP).
+
+- 1.0.5: alur seperti Twitch — channel Muse dengan judul live bisa diedit, kategori (Ngobrol/Musik/Teknologi/Berita/Game/Masak/Olahraga), tombol Ikuti, daftar 🔴 Live Channels YouTube/TikTok/Facebook, chat penonton dengan kotak "Kirim pesan chat…" + Kirim ke Muse, navigasi bawah Beranda/Jelajah/Live/Telepon/Profil. Live langsung bersamaan 3 platform, avatar telepon Muse besar di depan siaran, sapaan 15–30 detik, musik MP3.
