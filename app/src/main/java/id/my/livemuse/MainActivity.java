@@ -43,7 +43,7 @@ public class MainActivity extends Activity implements ConnectChecker{
   home.addView(tv("● Chat Penonton",20,Color.WHITE,true));
   chatBox=col();home.addView(chatBox);
   addChat("Muse AI","Halo! Chat penonton akan masuk ke sini, lalu aku jawab tulisan dan suara.");
-  Button phone=new Button(this);phone.setText("☎  Telepon Muse\nNgobrol suara langsung dengan AI");phone.setTextColor(Color.WHITE);phone.setTextSize(18);phone.setAllCaps(false);phone.setBackground(bg(Color.rgb(22,3,7),18,Color.rgb(200,0,35)));phone.setOnClickListener(v->callMuse());phone.setOnLongClickListener(v->{String[] opts={"15 detik","20 detik","25 detik","30 detik"};int[] vals={15,20,25,30};new AlertDialog.Builder(this).setTitle("Omongan otomatis Muse").setItems(opts,(d,w)->{p.edit().putInt("auto_seconds",vals[w]).apply();toast("Sapaan otomatis tiap "+vals[w]+" detik bila sepi.");}).show();return true;});
+  Button phone=new Button(this);phone.setText("☎  Telepon Muse Langsung Live\nVideo Muse tampil, suara langsung");phone.setTextColor(Color.WHITE);phone.setTextSize(18);phone.setAllCaps(false);phone.setBackground(bg(Color.rgb(22,3,7),18,Color.rgb(200,0,35)));phone.setOnClickListener(v->callMuse());phone.setOnLongClickListener(v->{String[] opts={"15 detik","20 detik","25 detik","30 detik"};int[] vals={15,20,25,30};new AlertDialog.Builder(this).setTitle("Omongan otomatis Muse").setItems(opts,(d,w)->{p.edit().putInt("auto_seconds",vals[w]).apply();toast("Sapaan otomatis tiap "+vals[w]+" detik bila sepi.");}).show();return true;});
   LinearLayout.LayoutParams php=new LinearLayout.LayoutParams(-1,dp(82));php.setMargins(0,dp(16),0,dp(12));home.addView(phone,php);
   LinearLayout musicRow=row();musicBtn=new Button(this);musicBtn.setText("♪ Musik MP3");musicBtn.setTextColor(Color.WHITE);musicBtn.setAllCaps(false);musicBtn.setBackground(bg(Color.rgb(28,3,7),16,Color.rgb(220,0,40)));
   musicBtn.setOnClickListener(v->{if(music!=null&&music.isPlaying()){music.pause();musicBtn.setText("▶ Musik MP3");toast("Musik dijeda");}else if(music!=null){music.start();musicBtn.setText("❚❚ Musik MP3");toast("Musik jalan");}else{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("audio/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,9);}});
@@ -52,6 +52,27 @@ public class MainActivity extends Activity implements ConnectChecker{
   SeekBar vol=new SeekBar(this);vol.setMax(100);vol.setProgress(35);vol.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int pr,boolean u){musicVol=pr/100f;if(music!=null)music.setVolume(musicVol,musicVol);}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});
   add(musicRow,vol,0,dp(58));((LinearLayout.LayoutParams)vol.getLayoutParams()).weight=1;
   LinearLayout.LayoutParams mrp=new LinearLayout.LayoutParams(-1,dp(62));mrp.setMargins(0,0,0,dp(12));home.addView(musicRow,mrp);
+  home.addView(tv("Akun Tersimpan",20,Color.WHITE,true));
+  LinearLayout accts=row();String[] acctNames={"Muse AI","YouTube","TikTok","Facebook"};String[] acctUrls={"https://muse.ai/","https://www.youtube.com/","https://www.tiktok.com/","https://www.facebook.com/"};
+  for(int i=0;i<4;i++){final int idx=i;LinearLayout c=col();c.setGravity(Gravity.CENTER);c.setPadding(dp(4),dp(12),dp(4),dp(12));c.setBackground(bg(Color.rgb(28,3,7),16,Color.rgb(230,0,40)));
+   if(idx==0){ImageView iv=new ImageView(this);iv.setImageBitmap(avatarBmp);iv.setScaleType(ImageView.ScaleType.CENTER_CROP);c.addView(iv,new LinearLayout.LayoutParams(dp(44),dp(44)));}
+   else c.addView(tv(new String[]{"","▶","♪","f"}[idx],30,Color.WHITE,true));
+   TextView nm=tv(p.getString("acct_name"+idx,acctNames[idx]),13,Color.WHITE,true);nm.setGravity(Gravity.CENTER);c.addView(nm);
+   c.addView(tv("Sesi tersimpan",10,Color.rgb(80,255,140),false));
+   c.setClickable(true);c.setOnClickListener(v->showSite(acctNames[idx],acctUrls[idx]));
+   c.setOnLongClickListener(v->{EditText et=new EditText(this);et.setText(p.getString("acct_name"+idx,acctNames[idx]));
+    new AlertDialog.Builder(this).setTitle(acctNames[idx]).setView(et).setPositiveButton("Edit Nama",(d,w)->{p.edit().putString("acct_name"+idx,et.getText().toString().trim()).apply();nm.setText(et.getText().toString().trim());toast("Nama akun diganti.");}).setNeutralButton("Hapus Sesi",(d,w)->{android.webkit.CookieManager.getInstance().removeAllCookies(null);toast("Sesi dihapus, login lagi.");}).setNegativeButton("Batal",null).show();return true;});
+   LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);cp.setMargins(i==0?0:dp(4),dp(10),i==3?0:dp(4),dp(14));accts.addView(c,cp);}
+  home.addView(accts);
+  LinearLayout feat=row();
+  Button massal=new Button(this);massal.setText("💬 Chat Massal");massal.setTextColor(Color.WHITE);massal.setAllCaps(false);massal.setBackground(bg(Color.rgb(28,3,7),16,Color.rgb(220,0,40)));
+  massal.setOnClickListener(v->{EditText et=new EditText(this);et.setHint("Tulis pesan untuk Muse + semua live");
+   new AlertDialog.Builder(this).setTitle("Chat Massal").setView(et).setPositiveButton("Kirim Semua",(d,w)->{String m=et.getText().toString().trim();if(!m.isEmpty())askMuse("Mas Irwan (massal)",m);}).setNegativeButton("Batal",null).show();});
+  add(feat,massal,0,dp(54));((LinearLayout.LayoutParams)massal.getLayoutParams()).weight=1;
+  Button tema=new Button(this);tema.setText("🎨 Tema");tema.setTextColor(Color.WHITE);tema.setAllCaps(false);tema.setBackground(bg(Color.rgb(28,3,7),16,Color.rgb(220,0,40)));
+  tema.setOnClickListener(v->{int t=(p.getInt("tema",0)+1)%3;p.edit().putInt("tema",t).apply();applyTema(t);toast("Tema diganti.");});
+  LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,dp(54),1);tp.setMargins(dp(8),0,0,0);feat.addView(tema,tp);
+  LinearLayout.LayoutParams frp=new LinearLayout.LayoutParams(-1,dp(58));frp.setMargins(0,0,0,dp(12));home.addView(feat,frp);
   Button keyBtn=new Button(this);keyBtn.setText("🔑  Pasang Kunci Live\nYouTube • TikTok • Facebook");keyBtn.setTextColor(Color.WHITE);keyBtn.setTextSize(19);keyBtn.setAllCaps(false);keyBtn.setBackground(bg(Color.rgb(45,0,10),18,Color.rgb(255,80,100)));keyBtn.setOnClickListener(v->chooseKey());
   LinearLayout.LayoutParams kbp=new LinearLayout.LayoutParams(-1,dp(76));kbp.setMargins(0,0,0,dp(12));home.addView(keyBtn,kbp);
   liveBtn=new Button(this);liveBtn.setText("◉  Mulai Live\nMulai siaran sekarang");liveBtn.setTextColor(Color.WHITE);liveBtn.setTextSize(24);liveBtn.setAllCaps(false);liveBtn.setBackground(bg(Color.rgb(235,0,35),20,Color.rgb(255,80,100)));liveBtn.setOnClickListener(v->toggleLive());
@@ -121,8 +142,14 @@ public class MainActivity extends Activity implements ConnectChecker{
   web.setWebChromeClient(new WebChromeClient(){public void onPermissionRequest(PermissionRequest r){r.grant(r.getResources());}});
   web.loadUrl("https://muse.ai/");
  }
- void showMuse(){if(web.getParent()!=null)((ViewGroup)web.getParent()).removeView(web);
-  FrameLayout page=new FrameLayout(this);page.setBackgroundColor(Color.BLACK);LinearLayout top=row();Button back=new Button(this);back.setText("‹ Kembali");back.setOnClickListener(v->root.removeView(page));top.addView(back);top.addView(tv("  Muse AI — sesi tersimpan",17,Color.WHITE,true));
+ void applyTema(int t){int[] cols={Color.rgb(235,0,35),Color.rgb(0,150,150),Color.rgb(120,60,220)};if(liveBtn!=null)liveBtn.setBackground(bg(cols[t],20,Color.WHITE));root.setBackgroundColor(t==0?Color.BLACK:t==1?Color.rgb(0,25,25):Color.rgb(18,8,35));}
+ void showSite(String title,String url){web.loadUrl(url);showMusePage(title);}
+ void showMuse(){web.loadUrl("https://muse.ai/");showMusePage("Muse AI — sesi tersimpan");startVoiceCall();}
+ void startVoiceCall(){status.setText("Menyambungkan telepon Muse…");
+  String js="(function(){let n=0;let iv=setInterval(()=>{n++;let b=[...document.querySelectorAll('button')].find(x=>/voice|call|telepon|suara/i.test((x.getAttribute('aria-label')||'')+' '+(x.title||'')));if(b){b.click();clearInterval(iv);}if(n>20)clearInterval(iv);},1000);})()";
+  h.postDelayed(()->web.evaluateJavascript(js,null),1500);}
+ void showMusePage(String title){if(web.getParent()!=null)((ViewGroup)web.getParent()).removeView(web);
+  FrameLayout page=new FrameLayout(this);page.setBackgroundColor(Color.BLACK);LinearLayout top=row();Button back=new Button(this);back.setText("‹ Kembali");back.setOnClickListener(v->root.removeView(page));top.addView(back);ImageView hav=new ImageView(this);hav.setImageBitmap(avatarBmp);hav.setScaleType(ImageView.ScaleType.CENTER_CROP);top.addView(hav,new LinearLayout.LayoutParams(dp(40),dp(40)));top.addView(tv("  "+title,17,Color.WHITE,true));
   LinearLayout wrap=col();wrap.addView(top);wrap.addView(web,new LinearLayout.LayoutParams(-1,0,1));page.addView(wrap);root.addView(page,new FrameLayout.LayoutParams(-1,-1));
  }
  void askMuse(String who,String msg){addChat(who,msg);String prompt="Penonton live "+who+" bertanya: "+msg+" Jawab singkat ramah Bahasa Indonesia untuk dibacakan saat live.";
@@ -137,7 +164,8 @@ public class MainActivity extends Activity implements ConnectChecker{
   while(chatBox.getChildCount()>30)chatBox.removeViewAt(0);
  }
  void speak(String t){voice.speak(t,ok->{if(!ok)runOnUiThread(()->status.setText("Suara Muse gagal, cek internet HP."));});}
- void callMuse(){Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"id-ID");i.putExtra(RecognizerIntent.EXTRA_PROMPT,"Ngobrol dengan Muse");try{startActivityForResult(i,7);}catch(Exception e){showMuse();}}
+ void callMuse(){if(!streaming){boolean any=false;for(int i=0;i<3;i++)if(active[i]&&hasKey(i))any=true;if(any)toggleLive();}
+  toast("Telepon Muse langsung live.");showMuse();}
  protected void onActivityResult(int req,int res,Intent data){super.onActivityResult(req,res,data);if(req==9&&res==RESULT_OK&&data!=null&&data.getData()!=null){try{Uri u=data.getData();getContentResolver().takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION);if(music!=null)music.release();music=MediaPlayer.create(this,u);music.setLooping(true);music.setVolume(musicVol,musicVol);music.start();musicBtn.setText("❚❚ Musik MP3");status.setText("Musik latar jalan, Muse tetap jawab chat.");}catch(Exception e){status.setText("Musik gagal: "+e.getMessage());}}else if(req==7&&res==RESULT_OK&&data!=null){ArrayList<String> r=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);if(r!=null&&!r.isEmpty())askMuse("Mas Irwan",r.get(0));}}
  void pollChats(){h.postDelayed(new Runnable(){public void run(){new Thread(()->{pollYouTube();pollFacebook();}).start();h.postDelayed(this,8000);}},3000);}
  String get(String u)throws Exception{HttpURLConnection c=(HttpURLConnection)new URL(u).openConnection();c.setConnectTimeout(6000);c.setReadTimeout(6000);BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream()));StringBuilder sb=new StringBuilder();String l;while((l=r.readLine())!=null)sb.append(l);return sb.toString();}

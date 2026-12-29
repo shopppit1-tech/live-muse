@@ -11,3 +11,5 @@ APK live YouTube, TikTok, dan Facebook dengan Muse AI.
 - 1.0.1: semua tombol aktif (Beranda, Live, Telepon, Profil, ⚙ Atur tiap platform, kamera, musik, volume), sapaan otomatis menyapa penonton tiap 15–30 detik bila chat sepi (tekan lama Telepon Muse untuk atur 15/20/25/30 detik).
 
 - 1.0.2: pratinjau kamera tetap tampil (tidak hilang saat digeser) agar live tidak error getSurfaceTexture; tombol besar 🔑 Pasang Kunci Live di atas Mulai Live, isi server dan kunci terpisah; suara neural perempuan Indonesia bukan Google TTS; avatar Muse tampil di aplikasi dan overlay siaran.
+
+- 1.0.3: Telepon Muse langsung live (live jalan + telepon video Muse otomatis, avatar tampil); fitur ala Shoppe Muse: akun tersimpan Muse/YouTube/TikTok/Facebook (tekan lama edit nama/hapus sesi), Chat Massal, ganti tema.
