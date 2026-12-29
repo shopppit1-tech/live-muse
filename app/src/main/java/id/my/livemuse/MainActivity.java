@@ -1,11 +1,11 @@
 package id.my.livemuse;
-import android.*;import android.app.*;import android.content.*;import android.content.pm.PackageManager;import android.graphics.*;import android.graphics.drawable.GradientDrawable;import android.os.*;import android.speech.*;import android.speech.tts.TextToSpeech;import android.view.*;import android.webkit.*;import android.widget.*;
+import android.*;import android.app.*;import android.content.*;import android.content.pm.PackageManager;import android.graphics.*;import android.graphics.drawable.GradientDrawable;import android.os.*;import android.media.MediaPlayer;import android.net.Uri;import android.speech.*;import android.speech.tts.TextToSpeech;import android.view.*;import android.webkit.*;import android.widget.*;
 import com.pedro.encoder.input.gl.render.filters.object.ImageObjectFilterRender;
 import com.pedro.library.multiple.MultiCamera2;import com.pedro.library.multiple.MultiType;import com.pedro.common.ConnectChecker;import com.pedro.library.view.OpenGlView;
 import org.json.*;
 import java.io.*;import java.net.*;import java.util.*;
 public class MainActivity extends Activity implements ConnectChecker,TextToSpeech.OnInitListener{
- SharedPreferences p;TextToSpeech tts;WebView web;OpenGlView gl;MultiCamera2 cam;LinearLayout chatBox,home,profile;FrameLayout root;TextView status,museStatus;Button liveBtn;boolean streaming=false,front=true;
+ SharedPreferences p;TextToSpeech tts;WebView web;OpenGlView gl;MultiCamera2 cam;LinearLayout chatBox,home,profile;FrameLayout root;TextView status,museStatus;Button liveBtn;boolean streaming=false,front=true;MediaPlayer music;float musicVol=0.35f;Button musicBtn;
  String[] names={"YouTube","TikTok","Facebook"};String[] defs={"rtmp://a.rtmp.youtube.com/live2/","","rtmps://live-api-s.facebook.com:443/rtmp/"};boolean[] active={true,true,true};TextView[] badges=new TextView[3];HashSet<String> seen=new HashSet<>();Handler h=new Handler(Looper.getMainLooper());
  int dp(int v){return (int)(v*getResources().getDisplayMetrics().density);}
  GradientDrawable bg(int c,int r,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(r));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
@@ -39,6 +39,13 @@ public class MainActivity extends Activity implements ConnectChecker,TextToSpeec
   addChat("Muse AI","Halo! Chat penonton akan masuk ke sini, lalu aku jawab tulisan dan suara.");
   Button phone=new Button(this);phone.setText("☎  Telepon Muse\nNgobrol suara langsung dengan AI");phone.setTextColor(Color.WHITE);phone.setTextSize(18);phone.setAllCaps(false);phone.setBackground(bg(Color.rgb(22,3,7),18,Color.rgb(200,0,35)));phone.setOnClickListener(v->callMuse());phone.setOnLongClickListener(v->{String[] opts={"15 detik","30 detik","45 detik","60 detik","90 detik"};int[] vals={15,30,45,60,90};new AlertDialog.Builder(this).setTitle("Omongan otomatis Muse").setItems(opts,(d,w)->{p.edit().putInt("auto_seconds",vals[w]).apply();status.setText("Omongan otomatis tiap "+vals[w]+" detik bila sepi.");}).show();return true;});
   LinearLayout.LayoutParams php=new LinearLayout.LayoutParams(-1,dp(82));php.setMargins(0,dp(16),0,dp(12));home.addView(phone,php);
+  LinearLayout musicRow=row();musicBtn=new Button(this);musicBtn.setText("♪ Musik MP3");musicBtn.setTextColor(Color.WHITE);musicBtn.setAllCaps(false);musicBtn.setBackground(bg(Color.rgb(28,3,7),16,Color.rgb(220,0,40)));
+  musicBtn.setOnClickListener(v->{if(music!=null&&music.isPlaying()){music.pause();musicBtn.setText("▶ Musik MP3");}else if(music!=null){music.start();musicBtn.setText("❚❚ Musik MP3");}else{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("audio/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,9);}});
+  musicBtn.setOnLongClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("audio/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,9);return true;});
+  add(musicRow,musicBtn,dp(150),dp(58));TextView volLabel=tv(" Volume",13,Color.WHITE,true);musicRow.addView(volLabel);
+  SeekBar vol=new SeekBar(this);vol.setMax(100);vol.setProgress(35);vol.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int pr,boolean u){musicVol=pr/100f;if(music!=null)music.setVolume(musicVol,musicVol);}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});
+  add(musicRow,vol,0,dp(58));((LinearLayout.LayoutParams)vol.getLayoutParams()).weight=1;
+  LinearLayout.LayoutParams mrp=new LinearLayout.LayoutParams(-1,dp(62));mrp.setMargins(0,0,0,dp(12));home.addView(musicRow,mrp);
   liveBtn=new Button(this);liveBtn.setText("◉  Mulai Live\nMulai siaran sekarang");liveBtn.setTextColor(Color.WHITE);liveBtn.setTextSize(24);liveBtn.setAllCaps(false);liveBtn.setBackground(bg(Color.rgb(235,0,35),20,Color.rgb(255,80,100)));liveBtn.setOnClickListener(v->toggleLive());
   home.addView(liveBtn,new LinearLayout.LayoutParams(-1,dp(92)));
   status=tv("Tekan lama kartu platform untuk isi server + kunci live. Sesi Muse tersimpan, sekali masuk tetap masuk.",12,Color.LTGRAY,false);status.setPadding(0,dp(12),0,0);home.addView(status);
@@ -108,7 +115,7 @@ public class MainActivity extends Activity implements ConnectChecker,TextToSpeec
  void speak(String t){if(tts!=null)tts.speak(t,TextToSpeech.QUEUE_ADD,null,"live");}
  public void onInit(int s){if(s==TextToSpeech.SUCCESS){tts.setLanguage(new Locale("id","ID"));tts.setSpeechRate(1.0f);}}
  void callMuse(){Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"id-ID");i.putExtra(RecognizerIntent.EXTRA_PROMPT,"Ngobrol dengan Muse");try{startActivityForResult(i,7);}catch(Exception e){showMuse();}}
- protected void onActivityResult(int req,int res,Intent data){super.onActivityResult(req,res,data);if(req==7&&res==RESULT_OK&&data!=null){ArrayList<String> r=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);if(r!=null&&!r.isEmpty())askMuse("Mas Irwan",r.get(0));}}
+ protected void onActivityResult(int req,int res,Intent data){super.onActivityResult(req,res,data);if(req==9&&res==RESULT_OK&&data!=null&&data.getData()!=null){try{Uri u=data.getData();getContentResolver().takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION);if(music!=null)music.release();music=MediaPlayer.create(this,u);music.setLooping(true);music.setVolume(musicVol,musicVol);music.start();musicBtn.setText("❚❚ Musik MP3");status.setText("Musik latar jalan, Muse tetap jawab chat.");}catch(Exception e){status.setText("Musik gagal: "+e.getMessage());}}else if(req==7&&res==RESULT_OK&&data!=null){ArrayList<String> r=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);if(r!=null&&!r.isEmpty())askMuse("Mas Irwan",r.get(0));}}
  void pollChats(){h.postDelayed(new Runnable(){public void run(){new Thread(()->{pollYouTube();pollFacebook();}).start();h.postDelayed(this,8000);}},3000);}
  String get(String u)throws Exception{HttpURLConnection c=(HttpURLConnection)new URL(u).openConnection();c.setConnectTimeout(6000);c.setReadTimeout(6000);BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream()));StringBuilder sb=new StringBuilder();String l;while((l=r.readLine())!=null)sb.append(l);return sb.toString();}
  void pollYouTube(){try{String cfg=p.getString("chat0","");if(!cfg.contains("|"))return;String[] a=cfg.split("\\|",2);
@@ -119,6 +126,6 @@ public class MainActivity extends Activity implements ConnectChecker,TextToSpeec
   JSONArray items=j.optJSONArray("data");if(items==null)return;for(int i=Math.min(items.length(),10)-1;i>=0;i--){JSONObject it=items.getJSONObject(i);String id=it.optString("id");if(seen.add("fb"+id)){String who=it.optJSONObject("from")!=null?it.getJSONObject("from").optString("name","Penonton"):"Penonton";String msg=it.optString("message","");if(!msg.isEmpty())runOnUiThread(()->askMuse(who+" (Facebook)",msg));}}}catch(Exception e){}}
  protected void onResume(){super.onResume();h.postDelayed(this::startPreview,500);}
  protected void onPause(){android.webkit.CookieManager.getInstance().flush();super.onPause();}
- protected void onDestroy(){android.webkit.CookieManager.getInstance().flush();try{if(streaming)for(int i=0;i<3;i++)cam.stopStream(MultiType.RTMP,i);cam.stopPreview();}catch(Exception e){}if(tts!=null)tts.shutdown();super.onDestroy();}
+ protected void onDestroy(){android.webkit.CookieManager.getInstance().flush();try{if(streaming)for(int i=0;i<3;i++)cam.stopStream(MultiType.RTMP,i);cam.stopPreview();}catch(Exception e){}if(music!=null)music.release();if(tts!=null)tts.shutdown();super.onDestroy();}
  public void onConnectionStarted(String u){}public void onConnectionSuccess(){}public void onConnectionFailed(String r){}public void onNewBitrate(long b){}public void onDisconnect(){}public void onAuthError(){}public void onAuthSuccess(){}
 }
